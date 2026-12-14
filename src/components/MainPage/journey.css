@@ -2,7 +2,7 @@
 .electrothon-journey *{box-sizing:border-box}
 .electrothon-journey button,.electrothon-journey input,.electrothon-journey select{font:inherit}
 .electrothon-journey button{cursor:pointer}
-.electrothon-journey button:focus-visible,.electrothon-journey input:focus-visible,.electrothon-journey select:focus-visible{outline:2px solid #e8c28c;outline-offset:4px}
+.electrothon-journey button:focus-visible,.electrothon-journey input:focus-visible,.electrothon-journey select:focus-visible,.electrothon-journey .nav a:focus-visible{outline:2px solid #e8c28c;outline-offset:4px}
 .electrothon-journey button{color:inherit}
 .electrothon-journey .hero{position:relative;min-height:540px;height:100svh;overflow:hidden;isolation:isolate;background:#0a151d}
 .electrothon-journey .scene{position:absolute;inset:0;z-index:-3;overflow:hidden}

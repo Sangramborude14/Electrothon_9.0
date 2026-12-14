@@ -1,6 +1,6 @@
 export function startCourtyard(scope,runtime){
 
-const {$,on,raf}=scope;const hero=$('hero'),scene=$('aboutScene'),art=$('aboutArt'),canvas=$('courtyardCanvas'),ctx=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const {$,on,raf,dispose}=scope;const hero=$('hero'),scene=$('aboutScene'),art=$('aboutArt'),canvas=$('courtyardCanvas'),ctx=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 if(!ctx)return;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 let seed=927;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -11,7 +11,28 @@ let w=1,h=1,ratio=1,t=0,last=0,lastDraw=0,dirty=true,wasActive=false,px=0,py=0,m
 const banks=Array.from({length:10},(_,i)=>({x:i/10,y:.48+rand()*.34,width:.52+rand()*.52,height:.10+rand()*.15,speed:24+rand()*30,phase:rand()*6.28,depth:.5+rand()*.8,alpha:.67+rand()*.25,dx:0,dy:0}));
 const motes=Array.from({length:34},()=>({x:rand(),y:.28+rand()*.63,s:.6+rand()*1.05,phase:rand()*6.28,vx:7+rand()*13,vy:-4+rand()*6,dx:0,dy:0}));
 function resize(){w=Math.max(1,hero.clientWidth);h=Math.max(1,hero.clientHeight);ratio=Math.min(1,1100/w,700/h);canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);dirty=true;}
-function frame(ms){raf(frame);const dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;const active=scene.classList.contains('visible')&&art.complete&&art.naturalWidth&&!document.hidden;
+let inViewport=false,frameQueued=false;
+function requestFrame(){
+  if(!inViewport||document.hidden||frameQueued)return;
+  frameQueued=true;
+  raf(frame);
+}
+const viewportObserver=new IntersectionObserver(([entry])=>{
+  inViewport=entry.isIntersecting;
+  if(!inViewport)last=0;
+  requestFrame();
+});
+viewportObserver.observe(hero);
+dispose(()=>viewportObserver.disconnect());
+on(document,'visibilitychange',()=>{
+  if(document.hidden)last=0;
+  requestFrame();
+});
+function frame(ms){
+frameQueued=false;
+if(!inViewport||document.hidden)return;
+requestFrame();
+const dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;const active=scene.classList.contains('visible')&&art.complete&&art.naturalWidth&&!document.hidden;
 canvas.classList.toggle('active',!!active);if(!active){if(wasActive){art.style.transform='';ctx.clearRect(0,0,canvas.width,canvas.height)}wasActive=false;return;}
 const paused=$('pause').checked||reduce.matches,motion=+$('strength').value/100,den=+$('density').value/100,p=runtime.progress||0;
 if(!wasActive){dirty=true;wasActive=true;}if(paused&&!dirty&&frame.p===p)return;frame.p=p;
@@ -32,6 +53,6 @@ if($('dust').checked){for(const z of motes){let x=((z.x*w+t*z.vx*motion*(breeze?
 on(hero,'pointermove',e=>{if(e.pointerType==='touch')return;const r=hero.getBoundingClientRect();cx=clamp((e.clientX-r.left)/r.width,0,1);cy=clamp((e.clientY-r.top)/r.height,0,1);mx=cx*2-1;my=cy*2-1;inside=true;if(lastPointer&&$('wind').checked&&$('courtResponse').checked){targetX=clamp(targetX+(e.clientX-lastPointer.x)*.025,-3,3);targetY=clamp(targetY+(e.clientY-lastPointer.y)*.025,-2,2);}lastPointer={x:e.clientX,y:e.clientY};});
 on(hero,'pointerleave',()=>{inside=false;mx=my=0;lastPointer=null;});
 on(hero,'pointerdown',e=>{if((runtime.progress||0)<.65||e.target.closest('button,a,input,select,.panel,.nav')||!$('wind').checked||!$('courtResponse').checked||$('pause').checked||reduce.matches)return;gustX=mx<0?-1:1;gustY=-.25;impulse=clamp(impulse+2.1,0,3);});
-on(window,'resize',resize);on($('panel'),'input',()=>{dirty=true;if(!$('wind').checked||!$('courtResponse').checked){targetX=targetY=windX=windY=impulse=0;}});on($('reset'),'click',()=>{$('courtResponse').checked=$('courtBreeze').checked=true;dirty=true;});on(reduce,'change',()=>{dirty=true;});resize();raf(frame);
+on(window,'resize',resize);on($('panel'),'input',()=>{dirty=true;if(!$('wind').checked||!$('courtResponse').checked){targetX=targetY=windX=windY=impulse=0;}});on($('reset'),'click',()=>{$('courtResponse').checked=$('courtBreeze').checked=true;dirty=true;});on(reduce,'change',()=>{dirty=true;});resize();
 
 }
