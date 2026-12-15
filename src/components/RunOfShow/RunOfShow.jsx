@@ -600,7 +600,7 @@ export default function RunOfShow() {
   return (
     <section
       ref={sectionRef}
-      className={`run-of-show ${fontVars}`}
+      className={`electrothon-journey run-of-show ${fontVars}`}
       id="run-of-show"
       aria-labelledby="run-of-show-title"
       data-in-view="false"
@@ -615,15 +615,9 @@ export default function RunOfShow() {
         <div className="ros-entrance-mist" aria-hidden="true" />
 
         <div className="ros-header-inner">
-          <p className="ros-eyebrow">
-            <span lang="ja" className="ros-eyebrow-jp">刻の旅路</span>
-            <span aria-hidden="true">·</span>
-            <span>THE SAMURAI&apos;S JOURNEY</span>
-          </p>
-
           <div className="ros-title-lockup">
             <h2 id="run-of-show-title" className="ros-title">
-              RUN OF SHOW
+              TIMELINE
             </h2>
             <HankoSeal className="ros-hanko-seal" label="進行" sub="九" />
           </div>

@@ -2,7 +2,7 @@
    Iteration 4: Compact vertical spacing (100-130px desktop / 60-80px mobile), 4-stage milestone/stream/card sync,
    connecting horizontal brush strokes, layered environmental parallax, cinematic chapter wipes, and scroll-velocity response. */
 
-.electrothon-journey .run-of-show {
+.electrothon-journey.run-of-show {
   --ros-bg: #060d14;
   --ros-surface: #101d28;
   --ros-surface-2: #142431;
@@ -588,11 +588,11 @@
   }
 }
 
-.electrothon-journey .run-of-show[data-in-view="false"] .ros-maple-leaf,
-.electrothon-journey .run-of-show[data-in-view="false"] .ros-ember,
-.electrothon-journey .run-of-show[data-in-view="false"] .ros-low-mist::before,
-.electrothon-journey .run-of-show[data-in-view="false"] .ros-low-mist::after,
-.electrothon-journey .run-of-show[data-in-view="false"] .ros-path-active {
+.electrothon-journey.run-of-show[data-in-view="false"] .ros-maple-leaf,
+.electrothon-journey.run-of-show[data-in-view="false"] .ros-ember,
+.electrothon-journey.run-of-show[data-in-view="false"] .ros-low-mist::before,
+.electrothon-journey.run-of-show[data-in-view="false"] .ros-low-mist::after,
+.electrothon-journey.run-of-show[data-in-view="false"] .ros-path-active {
   animation-play-state: paused;
 }
 
