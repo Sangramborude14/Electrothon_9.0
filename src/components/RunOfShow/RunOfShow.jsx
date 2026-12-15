@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   Noto_Serif_JP,
@@ -58,7 +58,6 @@ const notoSerifJp = Noto_Serif_JP({
   variable: "--font-noto-jp",
 });
 
-// 4 varied, sparse maple leaves (only 2 shown on mobile)
 const MAPLE_LEAVES = [
   { id: "ml-1", x: "9%", y: "15%", size: 21, scale: 1.15, alpha: 0.48, dur: "14.5s", delay: "-2.2s", driftX: "46px", driftY: "112px", rot: "115deg", mobile: true },
   { id: "ml-2", x: "86%", y: "34%", size: 15, scale: 0.82, alpha: 0.3, dur: "19.5s", delay: "-7.4s", driftX: "-38px", driftY: "96px", rot: "-88deg", mobile: false },
@@ -126,9 +125,9 @@ export default function RunOfShow() {
   const mapleVelRef = useRef(null);
   const lowMistRef = useRef(null);
 
-  const chapterRefs = useRef([]);
-  const chapterArtRefs = useRef([]);
-  const chapterPropsRefs = useRef([]);
+  const activeChapterRef = useRef(null);
+  const chapterArtRef = useRef(null);
+  const chapterPropsRef = useRef(null);
   const milestoneAnchorRefs = useRef([]);
   const milestoneItemRefs = useRef([]);
   const milestoneStateRef = useRef([]);
@@ -141,28 +140,12 @@ export default function RunOfShow() {
 
   const [expandedIds, setExpandedIds] = useState(() => new Set());
   const [activeDay, setActiveDay] = useState("01");
-  const activeDayRef = useRef("01");
 
-  const flatEvents = useMemo(() => {
-    const list = [];
-    RUN_OF_SHOW_CHAPTERS.forEach((chapter, chapterIdx) => {
-      chapter.events.forEach((evt) => {
-        list.push({
-          ...evt,
-          chapterId: chapter.id,
-          chapterIdx,
-          dayNumber: chapter.dayNumber,
-        });
-      });
-    });
-    return list;
-  }, []);
-
-  const eventIndexById = useMemo(() => {
-    const map = new Map();
-    flatEvents.forEach((evt, idx) => map.set(evt.id, idx));
-    return map;
-  }, [flatEvents]);
+  const activeChapterIndex = Math.max(
+    0,
+    RUN_OF_SHOW_CHAPTERS.findIndex((c) => c.dayNumber === activeDay)
+  );
+  const activeChapter = RUN_OF_SHOW_CHAPTERS[activeChapterIndex];
 
   const toggleEvent = useCallback((id) => {
     setExpandedIds((prev) => {
@@ -201,7 +184,9 @@ export default function RunOfShow() {
     svg.setAttribute("width", String(width));
     svg.setAttribute("height", String(height));
 
+    const eventCount = activeChapter.events.length;
     const points = milestoneAnchorRefs.current
+      .slice(0, eventCount)
       .map((anchor) => {
         if (!anchor) return null;
         const rect = anchor.getBoundingClientRect();
@@ -225,7 +210,7 @@ export default function RunOfShow() {
     trailPath.style.strokeDasharray = `118 ${totalLength}`;
     ripplePath.style.strokeDasharray = `42 ${totalLength}`;
 
-    const sampleStep = Math.max(5, totalLength / 380);
+    const sampleStep = Math.max(5, totalLength / 320);
     const samples = [];
     for (let len = 0; len <= totalLength; len += sampleStep) {
       const pt = streamPath.getPointAtLength(len);
@@ -254,11 +239,17 @@ export default function RunOfShow() {
       milestoneLengths,
     };
     syncScrollRef.current?.();
-  }, []);
+  }, [activeChapter.events.length]);
 
+  // Re-attach ResizeObserver and reset milestone refs whenever activeDay changes
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    const eventCount = activeChapter.events.length;
+    milestoneAnchorRefs.current = milestoneAnchorRefs.current.slice(0, eventCount);
+    milestoneItemRefs.current = milestoneItemRefs.current.slice(0, eventCount);
+    milestoneStateRef.current = new Array(eventCount).fill(null);
 
     let rafMeasure = null;
     const scheduleMeasure = () => {
@@ -284,9 +275,9 @@ export default function RunOfShow() {
       if (rafMeasure !== null) window.cancelAnimationFrame(rafMeasure);
       resizeObserver.disconnect();
     };
-  }, [measureGeometry]);
+  }, [activeDay, activeChapter.events.length, measureGeometry]);
 
-  // Continuously keep SVG stream aligned during card expansion transitions
+  // Keep SVG stream aligned during card expansion transitions
   useEffect(() => {
     const start = performance.now();
     let frameId = null;
@@ -328,7 +319,7 @@ export default function RunOfShow() {
       const rawDelta = currentScrollY - lastScrollY;
       lastScrollY = currentScrollY;
 
-      const instantVel = rawDelta / dt; // px/ms
+      const instantVel = rawDelta / dt;
       const velEase = 1 - Math.exp(-dt / 90);
       smoothedVelocity += (instantVel - smoothedVelocity) * velEase;
       if (Math.abs(smoothedVelocity) < 0.008) smoothedVelocity = 0;
@@ -336,16 +327,15 @@ export default function RunOfShow() {
       const velMagnitude = reduceQuery.matches ? 0 : clamp(Math.abs(smoothedVelocity) / 2.2, 0, 1);
       const signedVel = reduceQuery.matches ? 0 : clamp(smoothedVelocity / 2.2, -1, 1);
 
-      // Batch DOM reads first to avoid layout thrashing
       const sectionRect = section.getBoundingClientRect();
       const headerRect = header ? header.getBoundingClientRect() : null;
       const canvasRect = canvas.getBoundingClientRect();
       const milestoneRects = milestoneItemRefs.current.map((el) =>
         el ? el.getBoundingClientRect() : null
       );
-      const chapterRects = chapterRefs.current.map((el) => (el ? el.getBoundingClientRect() : null));
+      const chEl = activeChapterRef.current;
+      const chRect = chEl ? chEl.getBoundingClientRect() : null;
 
-      // 1. Header entrance & distant mountains slow parallax
       if (header && headerRect) {
         const entranceProgress = reduceQuery.matches
           ? 1
@@ -361,7 +351,6 @@ export default function RunOfShow() {
         entranceMtnRef.current.style.transform = `translate3d(0, ${(1 - shift) * 26}px, 0)`;
       }
 
-      // 2. Scroll-velocity environmental response (leaves & lower mist)
       if (!reduceQuery.matches) {
         if (mapleVelRef.current) {
           const leafBoostY = signedVel * (isMobile ? 6 : 18);
@@ -374,7 +363,6 @@ export default function RunOfShow() {
         }
       }
 
-      // 3. Silver-blue moonlit ink stream + velocity-stretched droplet + 4-stage sync
       const { totalLength, points, milestoneLengths } = pathMeasureRef.current;
       const streamPath = streamPathRef.current;
       const trailPath = trailPathRef.current;
@@ -383,7 +371,6 @@ export default function RunOfShow() {
       const tipScale = tipScaleRef.current;
 
       if (streamPath && trailPath && ripplePath && totalLength > 0 && points.length > 0) {
-        // Focal point sits around 68% down viewport so milestones & cards animate before central reading zone
         const focalY = vh * 0.68 - canvasRect.top;
 
         let targetLength = 0;
@@ -458,7 +445,6 @@ export default function RunOfShow() {
           }
         }
 
-        // Synchronized 4-stage milestone + card + connecting brush stroke sequence
         milestoneItemRefs.current.forEach((itemEl, idx) => {
           const rect = milestoneRects[idx];
           if (!itemEl || !rect) return;
@@ -499,53 +485,32 @@ export default function RunOfShow() {
         });
       }
 
-      // 4. Cinematic chapter transitions, multi-layer parallax & active Day update
-      let currentChapterDay = activeDayRef.current;
-      let bestChapterDist = Infinity;
-
-      chapterRefs.current.forEach((chEl, idx) => {
-        const rect = chapterRects[idx];
-        if (!chEl || !rect) return;
-
-        const chapterCenterDist = Math.abs(rect.top + rect.height * 0.32 - vh * 0.45);
-        if (rect.top < vh * 0.65 && rect.bottom > vh * 0.15 && chapterCenterDist < bestChapterDist) {
-          bestChapterDist = chapterCenterDist;
-          currentChapterDay = RUN_OF_SHOW_CHAPTERS[idx]?.dayNumber ?? "01";
-        }
-
-        const chLeftCompletely = rect.bottom < -60 || rect.top > vh + 60;
-        if (reduceQuery.matches || rect.top <= vh * 0.86) {
+      if (chEl && chRect) {
+        const chLeftCompletely = chRect.bottom < -60 || chRect.top > vh + 60;
+        if (reduceQuery.matches || chRect.top <= vh * 0.86) {
           chEl.setAttribute("data-ch-revealed", "true");
         } else if (chLeftCompletely) {
           chEl.setAttribute("data-ch-revealed", "false");
         }
 
         if (!reduceQuery.matches) {
-          const progress = clamp((vh - rect.top) / (vh + rect.height), 0, 1);
-          const artEl = chapterArtRefs.current[idx];
-          if (artEl) {
+          const progress = clamp((vh - chRect.top) / (vh + chRect.height), 0, 1);
+          if (chapterArtRef.current) {
             const midRange = isMobile ? 14 : 42;
             const py = (progress - 0.5) * -midRange;
-            artEl.style.transform = `translate3d(0, ${py.toFixed(1)}px, 0)`;
+            chapterArtRef.current.style.transform = `translate3d(0, ${py.toFixed(1)}px, 0)`;
           }
-          const propsEl = chapterPropsRefs.current[idx];
-          if (propsEl) {
+          if (chapterPropsRef.current) {
             const fgRange = isMobile ? 18 : 58;
             const fy = (progress - 0.5) * -fgRange;
-            propsEl.style.transform = `translate3d(0, ${fy.toFixed(1)}px, 0)`;
+            chapterPropsRef.current.style.transform = `translate3d(0, ${fy.toFixed(1)}px, 0)`;
           }
         }
 
-        const chVis = reduceQuery.matches ? 1 : clamp((vh * 0.94 - rect.top) / (vh * 0.45));
+        const chVis = reduceQuery.matches ? 1 : clamp((vh * 0.94 - chRect.top) / (vh * 0.45));
         chEl.style.setProperty("--ch-reveal", chVis.toFixed(3));
-      });
-
-      if (currentChapterDay !== activeDayRef.current) {
-        activeDayRef.current = currentChapterDay;
-        setActiveDay(currentChapterDay);
       }
 
-      // Continue damping smoothly back to rest if velocity is still active
       if (inView && Math.abs(smoothedVelocity) > 0.008 && !reduceQuery.matches) {
         rafId = window.requestAnimationFrame(updateFrame);
       } else {
@@ -607,16 +572,28 @@ export default function RunOfShow() {
     };
   }, [measureGeometry]);
 
-  const jumpToChapter = useCallback((chapterIndex) => {
-    const targetEl = chapterRefs.current[chapterIndex];
-    if (!targetEl) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const top = targetEl.getBoundingClientRect().top + window.scrollY - 64;
-    window.scrollTo({
-      top: Math.max(0, top),
-      behavior: reduce ? "auto" : "smooth",
-    });
-  }, []);
+  const selectDay = useCallback(
+    (dayNumber) => {
+      if (dayNumber === activeDay) return;
+      setExpandedIds(new Set());
+      setActiveDay(dayNumber);
+
+      // If user scrolled down inside the current day, gently bring the stage top into view
+      const stage = stageRef.current;
+      if (stage) {
+        const rect = stage.getBoundingClientRect();
+        if (rect.top < -24) {
+          const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const targetTop = Math.max(0, rect.top + window.scrollY - 24);
+          window.scrollTo({
+            top: targetTop,
+            behavior: reduce ? "auto" : "smooth",
+          });
+        }
+      }
+    },
+    [activeDay]
+  );
 
   const fontVars = `${yujiBoku.variable} ${shipporiB1.variable} ${spaceGrotesk.variable} ${notoSerifJp.variable}`;
 
@@ -664,19 +641,21 @@ export default function RunOfShow() {
       </header>
 
       <div className="ros-stage" ref={stageRef}>
-        <nav className="ros-day-nav" aria-label="Run of Show chapter navigation">
+        <nav className="ros-day-nav" aria-label="Run of Show day selector" role="tablist">
           <div className="ros-day-nav-rail">
             <span className="ros-day-thread" aria-hidden="true" />
-            {RUN_OF_SHOW_CHAPTERS.map((chapter, idx) => {
+            {RUN_OF_SHOW_CHAPTERS.map((chapter) => {
               const isActive = activeDay === chapter.dayNumber;
               return (
                 <button
                   key={chapter.id}
                   type="button"
+                  role="tab"
                   className="ros-day-bookmark"
                   data-active={isActive ? "true" : "false"}
-                  aria-current={isActive ? "step" : undefined}
-                  onClick={() => jumpToChapter(idx)}
+                  aria-selected={isActive}
+                  aria-controls={chapter.id}
+                  onClick={() => selectDay(chapter.dayNumber)}
                 >
                   <span className="ros-bookmark-node" aria-hidden="true">
                     <span className="ros-bookmark-diamond" />
@@ -700,7 +679,6 @@ export default function RunOfShow() {
           </div>
         </nav>
 
-        {/* Sparse varied maple leaves + velocity-reactive wrapper behind cards */}
         <div className="ros-maple-layer" aria-hidden="true">
           <div className="ros-maple-vel-layer" ref={mapleVelRef}>
             {MAPLE_LEAVES.map((leaf) => (
@@ -726,12 +704,11 @@ export default function RunOfShow() {
           </div>
         </div>
 
-        {/* Lower Japanese ink mist layer */}
         <div className="ros-low-mist-wrap" aria-hidden="true">
           <div className="ros-low-mist" ref={lowMistRef} />
         </div>
 
-        {/* Compact Timeline Canvas */}
+        {/* Single-Day Timeline Canvas */}
         <div className="ros-timeline-canvas" ref={canvasRef}>
           <svg
             ref={svgRef}
@@ -774,226 +751,207 @@ export default function RunOfShow() {
             </g>
           </svg>
 
-          {RUN_OF_SHOW_CHAPTERS.map((chapter, chapterIdx) => (
-            <div
-              key={chapter.id}
-              id={chapter.id}
-              className={`ros-chapter ros-chapter-${chapterIdx + 1}`}
-              data-ch-revealed="false"
-              ref={(el) => {
-                chapterRefs.current[chapterIdx] = el;
-              }}
-            >
-              <div className="ros-chapter-backdrop" aria-hidden="true">
-                <div
-                  className="ros-chapter-art-wrap"
-                  ref={(el) => {
-                    chapterArtRefs.current[chapterIdx] = el;
-                  }}
-                >
-                  <Image
-                    src={chapter.artworkSrc}
-                    alt=""
-                    fill
-                    sizes="100vw"
-                    className="ros-chapter-art"
-                    priority={false}
-                  />
-                </div>
-                <div className="ros-chapter-veil" />
-                <div className="ros-chapter-mist-sweep" />
-
-                <div
-                  className="ros-scene-props-wrap"
-                  ref={(el) => {
-                    chapterPropsRefs.current[chapterIdx] = el;
-                  }}
-                >
-                  {chapterIdx === 0 && (
-                    <div className="ros-scene-props ros-props-arrival">
-                      <VillageRooftopsSvg className="ros-prop ros-prop-rooftops" />
-                      <TravellingSamuraiSvg className="ros-prop ros-prop-samurai-travel" />
-                    </div>
-                  )}
-
-                  {chapterIdx === 1 && (
-                    <div className="ros-scene-props ros-props-trials">
-                      <MoonCloudsSvg className="ros-prop ros-prop-moon" />
-                      <PagodaAndPinesSvg className="ros-prop ros-prop-pagoda" />
-                      <StoneLanternSvg className="ros-prop ros-prop-lantern-left" />
-                      <StoneLanternSvg className="ros-prop ros-prop-lantern-right" />
-                      <div className="ros-ember-field">
-                        {CHAPTER_EMBERS.map((ember) => (
-                          <span
-                            key={ember.id}
-                            className="ros-ember"
-                            style={{
-                              "--em-x": ember.x,
-                              "--em-y": ember.y,
-                              "--em-size": `${ember.size}px`,
-                              "--em-dur": ember.dur,
-                              "--em-delay": ember.delay,
-                              "--em-drift": ember.drift,
-                            }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {chapterIdx === 2 && (
-                    <div className="ros-scene-props ros-props-ascent">
-                      <SunriseCastleSvg className="ros-prop ros-prop-sunrise-castle" />
-                      <SummitSamuraiSvg className="ros-prop ros-prop-samurai-summit" />
-                    </div>
-                  )}
-                </div>
+          <div
+            key={activeChapter.id}
+            id={activeChapter.id}
+            role="tabpanel"
+            aria-label={`${activeChapter.dayLabel} — ${activeChapter.title}`}
+            className={`ros-chapter ros-chapter-${activeChapterIndex + 1} ros-chapter-active`}
+            data-ch-revealed="false"
+            ref={activeChapterRef}
+          >
+            <div className="ros-chapter-backdrop" aria-hidden="true">
+              <div className="ros-chapter-art-wrap" ref={chapterArtRef}>
+                <Image
+                  src={activeChapter.artworkSrc}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  className="ros-chapter-art"
+                  priority={false}
+                />
               </div>
+              <div className="ros-chapter-veil" />
+              <div className="ros-chapter-mist-sweep" />
 
-              <div className="ros-chapter-header">
-                <span className="ros-chapter-tag">
-                  {chapter.chapterTag} ·{" "}
-                  <time dateTime={chapter.isoDate}>{chapter.dateLabel}</time>
-                </span>
-                <h3 className="ros-chapter-title">{chapter.title}</h3>
-                <p className="ros-chapter-jp" lang="ja">
-                  {chapter.japaneseSubtitle}
-                </p>
-                <DryBrushStroke className="ros-chapter-brush" />
+              <div className="ros-scene-props-wrap" ref={chapterPropsRef}>
+                {activeChapterIndex === 0 && (
+                  <div className="ros-scene-props ros-props-arrival">
+                    <VillageRooftopsSvg className="ros-prop ros-prop-rooftops" />
+                    <TravellingSamuraiSvg className="ros-prop ros-prop-samurai-travel" />
+                  </div>
+                )}
+
+                {activeChapterIndex === 1 && (
+                  <div className="ros-scene-props ros-props-trials">
+                    <MoonCloudsSvg className="ros-prop ros-prop-moon" />
+                    <PagodaAndPinesSvg className="ros-prop ros-prop-pagoda" />
+                    <StoneLanternSvg className="ros-prop ros-prop-lantern-left" />
+                    <StoneLanternSvg className="ros-prop ros-prop-lantern-right" />
+                    <div className="ros-ember-field">
+                      {CHAPTER_EMBERS.map((ember) => (
+                        <span
+                          key={ember.id}
+                          className="ros-ember"
+                          style={{
+                            "--em-x": ember.x,
+                            "--em-y": ember.y,
+                            "--em-size": `${ember.size}px`,
+                            "--em-dur": ember.dur,
+                            "--em-delay": ember.delay,
+                            "--em-drift": ember.drift,
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeChapterIndex === 2 && (
+                  <div className="ros-scene-props ros-props-ascent">
+                    <SunriseCastleSvg className="ros-prop ros-prop-sunrise-castle" />
+                    <SummitSamuraiSvg className="ros-prop ros-prop-samurai-summit" />
+                  </div>
+                )}
               </div>
+            </div>
 
-              <ol className="ros-events-list">
-                {chapter.events.map((evt) => {
-                  const globalIdx = eventIndexById.get(evt.id) ?? 0;
-                  const hasDetails = Boolean(evt.description || evt.note);
-                  const isExpanded = hasDetails && expandedIds.has(evt.id);
+            <div className="ros-chapter-header">
+              <span className="ros-chapter-tag">
+                {activeChapter.chapterTag} ·{" "}
+                <time dateTime={activeChapter.isoDate}>{activeChapter.dateLabel}</time>
+              </span>
+              <h3 className="ros-chapter-title">{activeChapter.title}</h3>
+              <p className="ros-chapter-jp" lang="ja">
+                {activeChapter.japaneseSubtitle}
+              </p>
+              <DryBrushStroke className="ros-chapter-brush" />
+            </div>
 
-                  return (
-                    <li
-                      key={evt.id}
-                      className={`ros-milestone ros-side-${evt.side}`}
-                      style={{ "--ros-offset-y": `${evt.offsetY}px` }}
-                      data-expanded={isExpanded ? "true" : "false"}
-                      data-stage="idle"
-                      data-entered="false"
-                      data-contacted="false"
+            <ol className="ros-events-list">
+              {activeChapter.events.map((evt, idx) => {
+                const hasDetails = Boolean(evt.description || evt.note);
+                const isExpanded = hasDetails && expandedIds.has(evt.id);
+
+                return (
+                  <li
+                    key={evt.id}
+                    className={`ros-milestone ros-side-${evt.side}`}
+                    style={{ "--ros-offset-y": `${evt.offsetY}px` }}
+                    data-expanded={isExpanded ? "true" : "false"}
+                    data-stage="idle"
+                    data-entered="false"
+                    data-contacted="false"
+                    ref={(el) => {
+                      milestoneItemRefs.current[idx] = el;
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="ros-milestone-anchor"
+                      aria-label={
+                        hasDetails
+                          ? `${evt.title} at ${evt.time} — ${isExpanded ? "collapse" : "expand"} details`
+                          : `${evt.title} at ${evt.time}`
+                      }
+                      aria-expanded={hasDetails ? isExpanded : undefined}
+                      onClick={hasDetails ? () => toggleEvent(evt.id) : undefined}
                       ref={(el) => {
-                        milestoneItemRefs.current[globalIdx] = el;
+                        milestoneAnchorRefs.current[idx] = el;
                       }}
                     >
-                      {/* Milestone Marker with Contact Ripple + Incomplete Brush Circle */}
+                      <span className="ros-milestone-ripple" aria-hidden="true" />
+                      <EnsoBrushCircle className="ros-enso-ring" />
+                      <span className="ros-milestone-core">
+                        <KamonMilestoneGlyph motif={evt.crest} className="ros-kamon-glyph" />
+                      </span>
+                    </button>
+
+                    <span className="ros-connector-wrap" aria-hidden="true">
+                      <svg className="ros-connector-svg" viewBox="0 0 60 8" preserveAspectRatio="none">
+                        <path
+                          d="M1 4.2 C18 3.2, 40 4.8, 59 4"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          fill="none"
+                        />
+                      </svg>
+                    </span>
+
+                    <article
+                      className="ros-event-plate"
+                      onPointerEnter={handleCardPointerEnter}
+                    >
                       <button
                         type="button"
-                        className="ros-milestone-anchor"
-                        aria-label={
-                          hasDetails
-                            ? `${evt.title} at ${evt.time} — ${isExpanded ? "collapse" : "expand"} details`
-                            : `${evt.title} at ${evt.time}`
-                        }
+                        className="ros-event-trigger"
                         aria-expanded={hasDetails ? isExpanded : undefined}
+                        aria-controls={hasDetails ? `${evt.id}-panel` : undefined}
                         onClick={hasDetails ? () => toggleEvent(evt.id) : undefined}
-                        ref={(el) => {
-                          milestoneAnchorRefs.current[globalIdx] = el;
-                        }}
                       >
-                        <span className="ros-milestone-ripple" aria-hidden="true" />
-                        <EnsoBrushCircle className="ros-enso-ring" />
-                        <span className="ros-milestone-core">
-                          <KamonMilestoneGlyph motif={evt.crest} className="ros-kamon-glyph" />
-                        </span>
+                        <span className="ros-washi-grain" aria-hidden="true" />
+                        <span className="ros-ink-diffusion" aria-hidden="true" />
+                        <LacquerCornerPattern
+                          pattern={evt.pattern}
+                          className="ros-card-pattern"
+                        />
+                        <EventWatermarkArtwork
+                          motif={evt.crest}
+                          className="ros-card-watermark"
+                        />
+
+                        <div className="ros-event-top">
+                          <time className="ros-event-time">{evt.time}</time>
+                          {evt.category && <span className="ros-event-cat">{evt.category}</span>}
+                        </div>
+
+                        <div className="ros-event-main">
+                          <h4 className="ros-event-title">{evt.title}</h4>
+                          {hasDetails && (
+                            <span className="ros-event-indicator" aria-hidden="true">
+                              <span className="ros-ind-bar ros-ind-h" />
+                              <span className="ros-ind-bar ros-ind-v" />
+                            </span>
+                          )}
+                        </div>
+
+                        {evt.venue && (
+                          <p className="ros-event-venue">
+                            <ShrineLocationIcon className="ros-venue-icon" />
+                            <span>{evt.venue}</span>
+                          </p>
+                        )}
                       </button>
 
-                      {/* Delicate horizontal connecting brush stroke stopping ~14px before card */}
-                      <span className="ros-connector-wrap" aria-hidden="true">
-                        <svg className="ros-connector-svg" viewBox="0 0 60 8" preserveAspectRatio="none">
-                          <path
-                            d="M1 4.2 C18 3.2, 40 4.8, 59 4"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            fill="none"
-                          />
-                        </svg>
-                      </span>
-
-                      <article
-                        className="ros-event-plate"
-                        onPointerEnter={handleCardPointerEnter}
-                      >
-                        <button
-                          type="button"
-                          className="ros-event-trigger"
-                          aria-expanded={hasDetails ? isExpanded : undefined}
-                          aria-controls={hasDetails ? `${evt.id}-panel` : undefined}
-                          onClick={hasDetails ? () => toggleEvent(evt.id) : undefined}
+                      {hasDetails && (
+                        <div
+                          id={`${evt.id}-panel`}
+                          className="ros-event-scroll"
+                          aria-hidden={!isExpanded}
                         >
-                          <span className="ros-washi-grain" aria-hidden="true" />
-                          <span className="ros-ink-diffusion" aria-hidden="true" />
-                          <LacquerCornerPattern
-                            pattern={evt.pattern}
-                            className="ros-card-pattern"
-                          />
-                          <EventWatermarkArtwork
-                            motif={evt.crest}
-                            className="ros-card-watermark"
-                          />
-
-                          <div className="ros-event-top">
-                            <time className="ros-event-time">{evt.time}</time>
-                            {evt.category && <span className="ros-event-cat">{evt.category}</span>}
-                          </div>
-
-                          <div className="ros-event-main">
-                            <h4 className="ros-event-title">{evt.title}</h4>
-                            {hasDetails && (
-                              <span className="ros-event-indicator" aria-hidden="true">
-                                <span className="ros-ind-bar ros-ind-h" />
-                                <span className="ros-ind-bar ros-ind-v" />
-                              </span>
-                            )}
-                          </div>
-
-                          {evt.venue && (
-                            <p className="ros-event-venue">
-                              <ShrineLocationIcon className="ros-venue-icon" />
-                              <span>{evt.venue}</span>
-                            </p>
-                          )}
-                        </button>
-
-                        {hasDetails && (
-                          <div
-                            id={`${evt.id}-panel`}
-                            className="ros-event-scroll"
-                            aria-hidden={!isExpanded}
-                          >
-                            <div className="ros-event-scroll-inner">
-                              <div className="ros-scroll-content">
-                                {evt.description && <p className="ros-scroll-desc">{evt.description}</p>}
-                                {evt.note && (
-                                  <p className="ros-scroll-note">
-                                    <span className="ros-note-seal" aria-hidden="true">
-                                      記
-                                    </span>
-                                    <span>{evt.note}</span>
-                                  </p>
-                                )}
-                              </div>
+                          <div className="ros-event-scroll-inner">
+                            <div className="ros-scroll-content">
+                              {evt.description && <p className="ros-scroll-desc">{evt.description}</p>}
+                              {evt.note && (
+                                <p className="ros-scroll-note">
+                                  <span className="ros-note-seal" aria-hidden="true">
+                                    記
+                                  </span>
+                                  <span>{evt.note}</span>
+                                </p>
+                              )}
                             </div>
                           </div>
-                        )}
-                      </article>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          ))}
+                        </div>
+                      )}
+                    </article>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
-
-        <p className="ros-schedule-disclaimer">
-          Schedule timings shown are tentative and will be updated with official Electrothon 9.0 announcements.
-        </p>
       </div>
     </section>
   );

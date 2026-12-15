@@ -38,14 +38,14 @@
   font-family: var(--ros-body-font);
   overflow-x: clip;
   isolation: isolate;
-  padding-bottom: clamp(56px, 8vh, 96px);
+  padding-bottom: clamp(44px, 6vh, 72px);
 }
 
 .electrothon-journey .ros-mist-bridge {
   position: relative;
   width: 100%;
-  height: clamp(88px, 12vh, 136px);
-  margin-top: calc(-1 * clamp(52px, 7vh, 88px));
+  height: clamp(72px, 10vh, 112px);
+  margin-top: calc(-1 * clamp(42px, 6vh, 72px));
   pointer-events: none;
   z-index: 2;
   background:
@@ -64,7 +64,7 @@
 
 .electrothon-journey .ros-entrance {
   position: relative;
-  padding: clamp(16px, 2.6vh, 32px) clamp(20px, 4vw, 64px) clamp(14px, 2.4vh, 28px);
+  padding: clamp(14px, 2.2vh, 26px) clamp(20px, 4vw, 64px) clamp(10px, 1.8vh, 20px);
   text-align: center;
   overflow: hidden;
   --ros-entrance: 0;
@@ -603,7 +603,7 @@
 .electrothon-journey .ros-timeline-canvas {
   position: relative;
   width: 100%;
-  max-width: 1180px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: clamp(8px, 1.6vh, 18px) clamp(18px, 3vw, 44px) clamp(24px, 4vh, 48px);
 }
@@ -674,10 +674,23 @@
    THREE CONTINUOUS CHAPTER ENVIRONMENTS & TRANSITIONS
    ===================================================== */
 
+@keyframes rosChapterSwitch {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.electrothon-journey .ros-chapter-active {
+  animation: rosChapterSwitch 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .electrothon-journey .ros-chapter {
   position: relative;
-  padding-top: clamp(24px, 3.2vh, 38px);
-  padding-bottom: clamp(28px, 3.8vh, 44px);
+  padding-top: clamp(18px, 2.4vh, 28px);
+  padding-bottom: clamp(20px, 2.8vh, 32px);
   --ch-reveal: 0.3;
 }
 
@@ -873,7 +886,7 @@
   position: relative;
   z-index: 9;
   max-width: 480px;
-  margin: 0 auto clamp(22px, 3vh, 32px);
+  margin: 0 auto clamp(16px, 2.2vh, 24px);
   padding: 8px 24px;
   text-align: center;
   display: flex;
@@ -970,8 +983,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  /* 104-120px vertical gap between cards on desktop so 2-3 cards stay visible simultaneously */
-  gap: clamp(98px, 8.2vw, 120px);
+  gap: clamp(56px, 4.8vw, 72px);
 }
 
 .electrothon-journey .ros-milestone {
@@ -1296,7 +1308,7 @@
 .electrothon-journey .ros-event-trigger {
   position: relative;
   width: 100%;
-  padding: 28px 30px 26px;
+  padding: 22px 26px 20px;
   border: none;
   border-radius: 6px;
   background: linear-gradient(160deg, #12212e 0%, #101d28 55%, #0c1721 100%);
@@ -1695,9 +1707,9 @@
     right: 0;
   }
 
-  /* 60-80px vertical gap on mobile */
+  /* Tighter mobile vertical gap */
   .electrothon-journey .ros-events-list {
-    gap: 64px;
+    gap: 44px;
   }
 
   .electrothon-journey .ros-milestone {
@@ -1745,7 +1757,7 @@
   }
 
   .electrothon-journey .ros-event-trigger {
-    padding: 22px 22px 20px;
+    padding: 18px 20px 16px;
     min-height: 44px;
   }
 
@@ -1771,6 +1783,10 @@
   .electrothon-journey .ros-milestone-ripple {
     animation: none !important;
     opacity: 0 !important;
+  }
+
+  .electrothon-journey .ros-chapter-active {
+    animation: none !important;
   }
 
   .electrothon-journey .ros-title,
