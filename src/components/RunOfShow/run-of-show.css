@@ -1,0 +1,636 @@
+/* ==========================================================================
+   Electrothon 9.0 - Run of Show
+   Theme: Edo-period ceremony. Sumi ink, vermilion torii, aged gold (kintsugi),
+   washi paper scrolls, hanko seals, katana blades and drifting sakura.
+   ========================================================================== */
+
+.ros {
+  --sumi: #090b13;
+  --indigo: #11172e;
+  --indigo-2: #1a2142;
+  --shu: #d2412a;          /* vermilion */
+  --shu-deep: #8f1f14;
+  --gold: #d6ad66;
+  --gold-soft: #f0d9a4;
+  --washi: #f1e8d4;
+  --washi-2: #e3d6b8;
+  --ink: #17141c;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --scroll: 0;
+  --page: 0;
+
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: clip;
+  color: var(--washi);
+  background:
+    radial-gradient(ellipse 90% 40% at 50% 0%, #2a1530 0%, transparent 70%),
+    linear-gradient(180deg, var(--indigo) 0%, var(--sumi) 38%, #06070d 100%);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", Georgia, serif;
+}
+
+/* Faint seigaiha (wave) texture over the whole page */
+.ros::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(circle at 50% 100%, transparent 0 34%, #d6ad661f 35% 37%, transparent 38% 52%, #d6ad661a 53% 55%, transparent 56%),
+    radial-gradient(circle at 50% 100%, transparent 0 34%, #d6ad661f 35% 37%, transparent 38% 52%, #d6ad661a 53% 55%, transparent 56%);
+  background-size: 72px 36px;
+  background-position: 0 0, 36px 18px;
+  mask-image: linear-gradient(180deg, transparent 0, #000 60vh, #000 100%);
+}
+
+.ros *,
+.ros *::before,
+.ros *::after {
+  box-sizing: border-box;
+}
+
+.ros h1, .ros h2, .ros h3, .ros h4, .ros p, .ros ol, .ros ul { margin: 0; padding: 0; }
+.ros ol, .ros ul { list-style: none; }
+.ros button { font: inherit; color: inherit; }
+
+/* ---------- Scroll progress (top bar) ---------- */
+.ros-progress {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  z-index: 50;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--page));
+  background: linear-gradient(90deg, var(--shu-deep), var(--shu), var(--gold));
+  box-shadow: 0 0 12px #d2412a99;
+}
+
+/* ---------- Sakura ---------- */
+.ros-petals {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ros-petal {
+  position: absolute;
+  top: -6vh;
+  left: var(--x);
+  width: var(--s);
+  height: calc(var(--s) * 0.78);
+  border-radius: 150% 0 150% 0;
+  background: radial-gradient(circle at 30% 30%, #ffe9ef, #f4a9bd 70%);
+  opacity: 0.8;
+  animation: ros-fall var(--t) linear var(--d) infinite;
+  will-change: transform;
+}
+@keyframes ros-fall {
+  0%   { transform: translate3d(0, -6vh, 0) rotate(0deg); }
+  25%  { transform: translate3d(calc(var(--drift) * 0.7), 26vh, 0) rotate(110deg); }
+  50%  { transform: translate3d(calc(var(--drift) * -0.3), 52vh, 0) rotate(230deg); }
+  75%  { transform: translate3d(calc(var(--drift) * 0.9), 80vh, 0) rotate(330deg); }
+  100% { transform: translate3d(calc(var(--drift) * 0.1), 108vh, 0) rotate(440deg); }
+}
+
+/* ---------- Hero ---------- */
+.ros-hero {
+  position: relative;
+  z-index: 2;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 96px 20px 160px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, #0a0c1a 0%, #1b1b3d 38%, #5a2338 68%, #b8452e 92%, #e0743f 100%);
+}
+
+.ros-sun {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(62vmin, 520px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  transform: translate3d(0, calc(var(--scroll) * 0.12px), 0);
+  background: radial-gradient(circle at 40% 35%, #ff7a52, var(--shu) 55%, var(--shu-deep) 100%);
+  box-shadow: 0 0 90px 30px #d2412a66, 0 0 220px 90px #d2412a33;
+  z-index: -3;
+  animation: ros-sun-breathe 7s ease-in-out infinite;
+}
+@keyframes ros-sun-breathe {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
+
+.ros-torii {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: min(92vw, 880px);
+  translate: -50% 0;
+  fill: #0a0710;
+  opacity: 0.92;
+  z-index: -1;
+  filter: drop-shadow(0 0 24px #d2412a55);
+  transform: translate3d(0, calc(var(--scroll) * -0.06px), 0);
+}
+
+.ros-mountains {
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  width: 100%;
+  height: 36%;
+  z-index: -2;
+}
+.ros-mount-far { fill: #2a1a34; opacity: 0.9; }
+.ros-mount-near { fill: #0b0a14; }
+
+.ros-back {
+  position: absolute;
+  top: 24px; left: clamp(16px, 4vw, 48px);
+  z-index: 5;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 16px;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  text-decoration: none;
+  border: 1px solid #d6ad6655;
+  background: #0b0a1499;
+  backdrop-filter: blur(6px);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  transition: color 0.25s, border-color 0.25s, background 0.25s, transform 0.25s var(--ease);
+}
+.ros-back:hover, .ros-back:focus-visible {
+  color: #fff;
+  background: #8f1f14cc;
+  border-color: var(--gold);
+  transform: translateX(-4px);
+}
+.ros-back span { transition: transform 0.25s var(--ease); }
+.ros-back:hover span { transform: translateX(-4px); }
+
+.ros-hero-copy {
+  position: relative;
+  text-align: center;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  transform: translate3d(0, calc(var(--scroll) * 0.18px), 0);
+}
+.ros-kicker {
+  display: flex; align-items: center; gap: 14px;
+  font-size: clamp(11px, 1.3vw, 14px);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  text-shadow: 0 1px 10px #0b0a14, 0 0 4px #0b0a14;
+}
+.ros-kicker::before, .ros-kicker::after {
+  content: ""; width: clamp(24px, 6vw, 64px); height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.ros-kicker::after { transform: scaleX(-1); }
+
+.ros h1 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-weight: 900;
+  font-size: clamp(40px, 9.5vw, 132px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--washi);
+  text-shadow: 0 4px 0 #0b0a14, 0 0 40px #d2412a88;
+}
+.ros-letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.6em) rotateX(-70deg);
+  filter: blur(8px);
+  animation: ros-letter-in 0.9s var(--ease) calc(0.25s + var(--i) * 0.06s) forwards;
+}
+@keyframes ros-letter-in {
+  to { opacity: 1; transform: none; filter: none; }
+}
+.ros-letter:hover { color: var(--gold-soft); transition: color 0.2s; }
+
+.ros-kanji {
+  font-size: clamp(22px, 3.4vw, 40px);
+  letter-spacing: 0.7em;
+  margin-right: -0.7em;
+  color: #fbe9d4;
+  text-shadow: 0 2px 0 #0b0a14, 0 0 18px #0b0a14cc;
+  opacity: 0;
+  animation: ros-fade 1s ease 1.2s forwards;
+}
+.ros-theme {
+  font-style: italic;
+  font-size: clamp(18px, 2.3vw, 30px);
+  letter-spacing: 0.08em;
+  background: linear-gradient(100deg, #f3d58f 20%, #ffffff 45%, #f3d58f 70%);
+  background-size: 250% 100%;
+  filter: drop-shadow(0 2px 6px #0b0a14dd);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  animation: ros-fade 1s ease 1.4s forwards, ros-shimmer 5s linear 2s infinite;
+}
+@keyframes ros-fade { to { opacity: 1; } }
+@keyframes ros-shimmer { to { background-position: -150% 0; } }
+
+.ros-scroll-cue {
+  position: absolute;
+  bottom: 22px; left: 50%;
+  translate: -50% 0;
+  display: grid; justify-items: center; gap: 8px;
+  font-size: 11px; letter-spacing: 0.35em; text-transform: uppercase;
+  color: var(--gold-soft);
+  z-index: 3;
+}
+.ros-scroll-cue i {
+  width: 1px; height: 34px;
+  background: linear-gradient(var(--gold), transparent);
+  transform-origin: top;
+  animation: ros-cue 1.8s ease-in-out infinite;
+}
+@keyframes ros-cue {
+  0% { transform: scaleY(0); opacity: 0; }
+  40% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1) translateY(14px); opacity: 0; }
+}
+
+/* ---------- Katana blade divider ---------- */
+.ros-main {
+  position: relative;
+  z-index: 2;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 32px) 120px;
+}
+.ros-blade {
+  position: relative;
+  height: 14px;
+  margin: 56px auto 40px;
+  width: min(560px, 100%);
+  clip-path: inset(0 50% 0 50%);
+  transition: clip-path 1.1s var(--ease);
+}
+.ros-blade[data-in="true"] { clip-path: inset(0 0 0 0); }
+.ros-blade-edge {
+  position: absolute; left: 36px; right: 0; top: 4px; height: 6px;
+  background: linear-gradient(180deg, #fff 0 18%, #aab4c8 19% 55%, #5a6378 56%);
+  clip-path: polygon(0 0, 98% 0, 100% 50%, 96% 100%, 0 100%);
+  box-shadow: 0 0 14px #fff6;
+}
+.ros-blade-edge::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 35%, #ffffffcc 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: ros-glint 3.6s ease-in-out infinite;
+}
+@keyframes ros-glint { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.ros-blade-guard {
+  position: absolute; left: 0; top: 0; width: 38px; height: 14px;
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold) 50%, #7a5a1f);
+  border-radius: 7px;
+}
+
+/* ---------- Day tabs ---------- */
+.ros-tabs {
+  --w: 190px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, var(--w));
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 56px;
+  border: 1px solid #d6ad6670;
+  background: #0b0a14b3;
+  backdrop-filter: blur(8px);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+}
+.ros-tab-indicator {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  width: var(--w);
+  background: linear-gradient(135deg, var(--shu), var(--shu-deep));
+  transform: translateX(calc(var(--tab) * 100%));
+  transition: transform 0.55s var(--ease);
+  box-shadow: 0 0 24px #d2412a88;
+}
+.ros-tab {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 16px 12px;
+  background: none; border: 0; cursor: pointer;
+  font-size: 15px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 700;
+  color: var(--gold-soft);
+  transition: color 0.3s, transform 0.3s var(--ease);
+}
+.ros-tab-kanji { font-size: 22px; color: var(--gold); transition: transform 0.4s var(--ease), color 0.3s; }
+.ros-tab[aria-selected="true"] { color: #fff; }
+.ros-tab[aria-selected="true"] .ros-tab-kanji { color: #fff; }
+.ros-tab:hover .ros-tab-kanji { transform: rotate(-12deg) scale(1.2); }
+.ros-tab:active { transform: scale(0.94); }
+.ros-tab:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: -6px; }
+
+/* ---------- Day heading ---------- */
+.ros-day { animation: ros-day-in 0.7s var(--ease) both; }
+@keyframes ros-day-in {
+  from { opacity: 0; transform: translateY(26px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.ros-day-head { text-align: center; margin-bottom: 64px; display: grid; gap: 12px; justify-items: center; }
+.ros-day-head h2 {
+  font-size: clamp(30px, 5vw, 56px);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+}
+.ros-day-head p { max-width: 54ch; line-height: 1.7; color: #f1e8d4cc; font-size: clamp(15px, 1.6vw, 18px); }
+.ros-day-head .ros-note { font-size: 12px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); }
+
+/* ---------- Timeline ---------- */
+.ros-timeline { position: relative; }
+.ros-list { display: grid; gap: clamp(28px, 4vw, 44px); position: relative; }
+
+.ros-spine {
+  position: absolute; top: 0; bottom: 0; left: 50%;
+  width: 4px; translate: -50% 0;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ffffff14, #ffffff22);
+  box-shadow: inset 0 0 0 1px #ffffff0d;
+}
+.ros-spine-fill {
+  position: absolute; inset: 0;
+  transform-origin: top;
+  transform: scaleY(var(--fill, 0));
+  background: linear-gradient(180deg, var(--shu), var(--gold) 70%, #fff3cf);
+  box-shadow: 0 0 14px #d6ad66aa;
+  border-radius: 2px;
+}
+.ros-spine-tip {
+  position: absolute; left: 50%; top: calc(var(--fill, 0) * 100%);
+  width: 20px; height: 20px; translate: -50% -50%;
+  rotate: 45deg;
+  background: radial-gradient(circle, #fff, var(--gold-soft) 55%, var(--shu));
+  box-shadow: 0 0 22px 6px #f0d9a4aa;
+  animation: ros-pulse 1.6s ease-in-out infinite;
+}
+@keyframes ros-pulse {
+  0%, 100% { scale: 1; } 50% { scale: 1.3; }
+}
+
+.ros-item {
+  position: relative;
+  width: calc(50% - 44px);
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateX(var(--from, -70px)) scale(0.94);
+  transition: opacity 0.8s var(--ease), transform 0.9s var(--ease), filter 0.8s var(--ease);
+}
+.ros-item[data-side="left"] { --from: -80px; justify-self: start; }
+.ros-item[data-side="right"] { --from: 80px; justify-self: end; }
+.ros-item[data-in="true"] { opacity: 1; filter: none; transform: none; }
+
+/* Spine node, a diamond that ignites once the card appears */
+.ros-node {
+  position: absolute; top: 34px;
+  width: 22px; height: 22px;
+  rotate: 45deg;
+  border: 2px solid var(--gold);
+  background: var(--sumi);
+  transition: background 0.5s 0.3s, box-shadow 0.5s 0.3s, scale 0.5s 0.3s var(--ease);
+}
+.ros-item[data-side="left"] .ros-node { right: -55px; }
+.ros-item[data-side="right"] .ros-node { left: -55px; }
+.ros-item[data-in="true"] .ros-node { background: var(--shu); box-shadow: 0 0 18px 3px #d2412acc; scale: 1.1; }
+.ros-item:hover .ros-node, .ros-item[data-open="true"] .ros-node { background: var(--gold-soft); scale: 1.45; }
+/* Branch connecting the spine to the card */
+.ros-item::before {
+  content: ""; position: absolute; top: 44px; height: 2px; width: 44px;
+  transform: scaleX(0);
+  transition: transform 0.6s 0.25s var(--ease);
+}
+.ros-item[data-side="left"]::before { right: -44px; transform-origin: right; background: linear-gradient(90deg, var(--gold), var(--gold-soft)); }
+.ros-item[data-side="right"]::before { left: -44px; transform-origin: left; background: linear-gradient(90deg, var(--gold-soft), var(--gold)); }
+.ros-item[data-in="true"]::before { transform: scaleX(1); }
+
+/* ---------- Event card ---------- */
+.ros-card {
+  position: relative;
+  background: linear-gradient(160deg, var(--indigo-2), #0f1430);
+  border: 1px solid #d6ad6655;
+  box-shadow: 0 18px 40px #0008, inset 0 0 0 4px #0b0a1466, inset 0 0 0 5px #d6ad6626;
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+  transition: transform 0.45s var(--ease), box-shadow 0.45s, border-color 0.45s;
+}
+.ros-card-head { font-weight: inherit; }
+.ros-card-button {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 22px 24px;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.ros-card-button:active { transform: scale(0.985); }
+.ros-card-button:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: -6px; }
+
+.ros-card-text { display: grid; gap: 6px; min-width: 0; }
+.ros-time { font-size: 12.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+.ros-title { font-size: clamp(17px, 1.9vw, 21px); font-weight: 700; line-height: 1.3; color: var(--washi); transition: color 0.3s; }
+.ros-tag {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 3px 10px;
+  font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--gold-soft);
+  border: 1px solid #d6ad6666;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* Hanko seal */
+.ros-seal {
+  position: relative;
+  display: grid; place-items: center;
+  width: 58px; height: 58px;
+  background: radial-gradient(circle at 35% 30%, #ef6a4f, var(--shu) 55%, var(--shu-deep));
+  color: #fbe9d4;
+  border-radius: 6px;
+  rotate: -6deg;
+  box-shadow: inset 0 0 0 2px #fbe9d455, 0 4px 14px #d2412a66;
+  transition: rotate 0.5s var(--ease), scale 0.5s var(--ease), box-shadow 0.4s;
+}
+.ros-seal span { font-size: 30px; font-weight: 700; line-height: 1; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+
+.ros-chevron {
+  width: 14px; height: 14px;
+  border-right: 2px solid var(--gold); border-bottom: 2px solid var(--gold);
+  rotate: 45deg; translate: 0 -3px;
+  transition: rotate 0.5s var(--ease), translate 0.5s var(--ease), border-color 0.3s;
+}
+.ros-card[data-open="true"] .ros-chevron { rotate: 225deg; translate: 0 3px; border-color: var(--shu); }
+
+/* Hover: blade sheen sweeps across, card lifts, seal turns */
+.ros-sheen {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, #ffffff26 48%, #fff4d455 50%, #ffffff26 52%, transparent 62%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) {
+  .ros-card:hover {
+    transform: translateY(-6px) scale(1.02);
+    border-color: var(--gold);
+    box-shadow: 0 28px 50px #000a, 0 0 32px #d2412a55, inset 0 0 0 4px #0b0a1466, inset 0 0 0 5px #d6ad66aa;
+  }
+  .ros-card:hover .ros-sheen { animation: ros-sheen 0.9s var(--ease); }
+  .ros-card:hover .ros-seal { rotate: 6deg; scale: 1.12; box-shadow: inset 0 0 0 2px #fbe9d488, 0 6px 22px #d2412acc; }
+  .ros-card:hover .ros-title { color: #fff; }
+  .ros-card:hover .ros-tag { background: var(--shu); color: #fff; border-color: var(--shu); }
+}
+@keyframes ros-sheen { to { transform: translateX(120%); } }
+
+/* Click: ink ripple + katana slash + seal stamp + scroll unrolls */
+.ros-ripple {
+  position: absolute;
+  width: 20px; height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #d2412acc 0%, #d2412a88 40%, transparent 70%);
+  animation: ros-ripple 0.8s var(--ease) forwards;
+}
+@keyframes ros-ripple { to { transform: scale(38); opacity: 0; } }
+
+.ros-slash {
+  position: absolute; left: -10%; top: 50%;
+  width: 120%; height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fff 40%, #fff 60%, transparent);
+  box-shadow: 0 0 16px 2px #fff9, 0 0 30px 6px #d6ad6688;
+  rotate: -14deg;
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  animation: ros-slash 0.55s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+@keyframes ros-slash {
+  0% { transform: scaleX(0); opacity: 1; }
+  45% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1) translateX(30%); opacity: 0; }
+}
+
+.ros-card[data-open="true"] { border-color: var(--gold); box-shadow: 0 22px 46px #000a, 0 0 28px #d6ad6644, inset 0 0 0 4px #0b0a1466, inset 0 0 0 5px #d6ad66aa; }
+.ros-card[data-open="true"] .ros-seal { animation: ros-stamp 0.6s var(--ease); }
+@keyframes ros-stamp {
+  0% { scale: 1.9; rotate: -24deg; opacity: 0.2; }
+  60% { scale: 0.92; rotate: -4deg; opacity: 1; }
+  100% { scale: 1; rotate: -6deg; }
+}
+
+/* Washi scroll that unrolls */
+.ros-unroll {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.7s var(--ease);
+}
+.ros-unroll[data-open="true"] { grid-template-rows: 1fr; }
+.ros-unroll-clip { overflow: hidden; min-height: 0; }
+.ros-paper {
+  position: relative;
+  margin: 0 22px 24px;
+  padding: 26px 26px 24px;
+  display: grid; gap: 12px;
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(90deg, #00000004 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, var(--washi), var(--washi-2));
+  box-shadow: 0 8px 18px #0006;
+  opacity: 0;
+  transform: translateY(-14px);
+  transition: opacity 0.5s 0.15s, transform 0.7s 0.1s var(--ease);
+}
+.ros-unroll[data-open="true"] .ros-paper { opacity: 1; transform: none; }
+/* Wooden scroll rollers */
+.ros-paper::before, .ros-paper::after {
+  content: ""; position: absolute; left: -10px; right: -10px; height: 12px; border-radius: 6px;
+  background: linear-gradient(180deg, #8a5a2b, #4c2d12 60%, #2c1808);
+  box-shadow: 0 2px 6px #0007;
+}
+.ros-paper::before { top: -6px; }
+.ros-paper::after { bottom: -6px; }
+.ros-paper p { line-height: 1.7; font-size: 16px; }
+.ros-venue b {
+  margin-right: 8px; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--shu-deep);
+}
+.ros-paper ul { display: grid; gap: 6px; padding-top: 6px; border-top: 1px dashed #17141c55; }
+.ros-paper li { position: relative; padding-left: 22px; font-size: 15px; }
+.ros-paper li::before {
+  content: ""; position: absolute; left: 2px; top: 0.55em; width: 8px; height: 8px;
+  rotate: 45deg; background: var(--shu);
+}
+
+/* ---------- Footer ---------- */
+.ros-footer { margin-top: 96px; text-align: center; display: grid; justify-items: center; gap: 10px; }
+.ros-footer .ros-blade { margin: 0 auto 16px; }
+.ros-footer-line { font-style: italic; font-size: clamp(20px, 3vw, 32px); letter-spacing: 0.06em; color: var(--gold-soft); }
+.ros-footer-sub { font-size: 30px; letter-spacing: 0.6em; margin-right: -0.6em; color: var(--shu); text-shadow: 0 0 18px #d2412a88; }
+
+/* ---------- Responsive: single column, spine on the left ---------- */
+@media (max-width: 860px) {
+  .ros-spine { left: 18px; translate: 0 0; }
+  .ros-item, .ros-item[data-side] { width: auto; margin-left: 52px; justify-self: stretch; --from: 60px; }
+  .ros-item[data-side="left"] .ros-node,
+  .ros-item[data-side="right"] .ros-node { left: -45px; right: auto; }
+  .ros-item::before, .ros-item[data-side="left"]::before, .ros-item[data-side="right"]::before {
+    left: -34px; right: auto; width: 34px; transform-origin: left;
+    background: linear-gradient(90deg, var(--gold-soft), var(--gold));
+  }
+  .ros-spine-tip { left: 2px; }
+  .ros-tabs { --w: min(160px, 42vw); }
+  .ros-card-button { padding: 18px 16px; gap: 14px; }
+  .ros-seal { width: 48px; height: 48px; }
+  .ros-seal span { font-size: 25px; }
+  .ros-paper { margin: 0 14px 20px; padding: 24px 18px 20px; }
+}
+
+/* ---------- Motion preferences / no-JS ---------- */
+@media (scripting: none) {
+  .ros-item { opacity: 1; filter: none; transform: none; }
+  .ros-letter, .ros-kanji, .ros-theme { opacity: 1; transform: none; filter: none; animation: none; }
+  .ros-blade { clip-path: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ros *, .ros *::before, .ros *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.001s !important;
+    transition-delay: 0s !important;
+  }
+  .ros-petals { display: none; }
+  .ros-sun, .ros-torii, .ros-hero-copy { transform: none; }
+  .ros-letter, .ros-kanji, .ros-theme { opacity: 1; transform: none; filter: none; }
+}
